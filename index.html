@@ -77,25 +77,37 @@ dialog button{padding:13px;border-radius:16px;font-weight:800}
 .maplibregl-ctrl-attrib.maplibregl-compact{background:var(--glass);color:var(--ink);font-size:11px;max-width:calc(100vw - 80px)}
 .maplibregl-ctrl-attrib a{color:var(--ink)}.maplibregl-ctrl-attrib-button{opacity:.6}
 @media (max-height:560px){#top,#bottom,#ai{max-width:360px}#rail{top:10px}#speedo{width:80px;height:80px}#speedo svg{width:70px;height:70px}#speedo b{font-size:30px}#poi button{height:50px}}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#map{visibility:hidden}
+#credit{position:fixed;right:10px;bottom:calc(var(--sab) + 1px);font-size:8px;color:var(--mut);z-index:4;pointer-events:none}
+#bottom{bottom:calc(var(--sab) + 11px)}
+#man{position:relative;overflow:hidden}#man::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:linear-gradient(90deg,var(--acc2),var(--acc));box-shadow:0 0 12px var(--acc)}
+#pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}#pills span{border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;margin:0}#demo{color:#ffb547}
+#limit{position:absolute;right:-18px;top:-12px;width:48px;height:48px;border-radius:50%;background:#fff;color:#0a0f18;border:5px solid #e8233f;display:grid;place-items:center;font-weight:800;font-size:21px}
+#veh{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(30,50,90,.6);padding:5px;border-radius:20px;margin-bottom:12px}
+#veh button{border-radius:15px;padding:11px;display:flex;justify-content:center;gap:8px;font-weight:800}#veh svg{width:22px;height:22px}#veh button.on{background:linear-gradient(135deg,#3d74ff,#55dcff);color:#fff}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<canvas id="view" aria-label="3D изглед на пътя"></canvas>
+<div id="credit">© OpenStreetMap · OpenMapTiles · OpenFreeMap</div>
 <div id="top">
  <form id="search" class="g"><input id="q" placeholder="Къде отиваме?" autocomplete="off" enterkeyhint="search"><button class="pri" aria-label="Търси" data-i="search"></button></form>
  <div id="man" class="g" hidden><div id="micon"></div><div><div id="dist" class="num"></div><div id="instr"></div></div></div>
- <span id="drive" class="g" hidden></span>
+ <div id="pills"><span id="road" class="g" hidden></span><span id="demo" class="g" hidden>ДЕМО · измислени коли и знак</span><span id="drive" class="g" hidden></span></div>
  <div id="results" class="g"></div>
 </div>
 <div id="rail">
  <button class="g" id="bView" aria-label="2D или 3D">2D</button>
+ <button class="g" id="bOver" aria-label="Обзор на маршрута" data-i="route"></button>
  <button class="g" id="bTheme" aria-label="Ден или нощ" data-i="sun"></button>
  <button class="g" id="bSound" aria-label="Звук" data-i="sound"></button>
  <button class="g" id="bMe" aria-label="Към моята позиция" data-i="center"></button>
 </div>
 <div id="bottom">
  <div id="cluster">
-  <div id="speedo" class="g"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="var(--line)" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="50" cy="50" r="45" stroke="var(--acc)" pathLength="100" stroke-dasharray="0 100"/></svg><b class="num"><span id="spd">0</span><small>км/ч</small></b></div>
+  <div id="speedo" class="g"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="var(--line)" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="50" cy="50" r="45" stroke="var(--acc)" pathLength="100" stroke-dasharray="0 100"/></svg><b class="num"><span id="spd">0</span><small>км/ч</small></b><span id="limit" class="num" hidden></span></div>
   <div id="poi"><button class="g" data-poi="park"><span data-i="park"></span>Паркинги</button><button class="g" data-poi="fuel"><span data-i="fuel"></span>Горива</button><button class="g" data-poi="food"><span data-i="food"></span>Храна</button></div>
  </div>
  <div id="bar" class="g">
@@ -120,8 +132,9 @@ dialog button{padding:13px;border-radius:16px;font-weight:800}
  <p style="color:var(--mut);font-size:13px;margin-bottom:10px">Данните за ограничения идват от OpenStreetMap и може да са непълни. Винаги следвайте пътните знаци.</p>
  <button class="pri" style="width:100%">Запази</button>
 </form></dialog>
-<div id="splash"><svg id="logo" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="20" fill="#0c1a33" stroke="#24406e"/><path class="r" d="M18 52C18 36 46 40 44 26C43 20 38 17 32 17" stroke="#55dcff" stroke-width="6"/><path d="M38 9 28 17l10 8" stroke="#fff" stroke-width="5"/><circle cx="18" cy="52" r="3" fill="#fff" stroke="none"/></svg><h1>По<span>Път</span></h1><p>Навигация за дълги пътища, с втори пилот TruckBrain.</p><button id="start" class="pri">Започни пътуването</button></div>
+<div id="splash"><svg id="logo" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="20" fill="#0c1a33" stroke="#24406e"/><path class="r" d="M18 52C18 36 46 40 44 26C43 20 38 17 32 17" stroke="#55dcff" stroke-width="6"/><path d="M38 9 28 17l10 8" stroke="#fff" stroke-width="5"/><circle cx="18" cy="52" r="3" fill="#fff" stroke="none"/></svg><h1>По<span>Път</span></h1><p>Навигация за дълги пътища, с втори пилот TruckBrain.</p><div id="veh"><button data-veh="truck"><span data-i="truck"></span>Камион</button><button data-veh="car"><span data-i="car"></span>Автомобил</button></div><button id="start" class="pri">Започни пътуването</button></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="app.js"></script>
+<script src="view.js"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@ const API={
  search:'https://photon.komoot.io/api/',
  route:'https://valhalla1.openstreetmap.de/route',
  places:'https://overpass-api.de/api/interpreter'};
-const S={pos:null,head:0,speed:0,route:null,dest:null,follow:true,day:false,sim:null,i:0,offAt:0,view3d:true,sound:true,drive:0,said:-1,busy:false,pins:[]};
+const S={pos:null,head:0,speed:0,route:null,dest:null,follow:true,day:false,sim:null,i:0,offAt:0,done:0,next:null,pinKind:'park',view3d:true,sound:true,drive:0,said:-1,busy:false,pins:[]};
 const store={get(){try{return JSON.parse(localStorage.getItem('popat'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('popat',JSON.stringify(v))}catch(e){}}};
 const cfg=Object.assign({truck:true,height:4,width:2.55,length:16.5,weight:40},store.get());
 for(const k of['height','width','length','weight'])$('#'+k).value=cfg[k];$('#truck').checked=cfg.truck;
@@ -67,7 +67,7 @@ const fmt=m=>m>=1000?(m/1000).toFixed(m<10000?1:0).replace('.',',')+' км':Math
 const map=new maplibregl.Map({container:'map',style:API.styleNight,center:[23.32,42.7],zoom:11,attributionControl:{compact:true}});
 const el=document.createElement('div');el.className='me';el.innerHTML='<svg viewBox="0 0 40 52"><path d="M20 2 36 44 20 36 4 44Z" fill="#55dcff" stroke="#fff"/><path d="M20 2 20 36 4 44Z" fill="#3d74ff" stroke="none"/></svg>';// viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z" fill="#55dcff" stroke="#fff" stroke-width="1.5"/></svg>';
 const me=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([23.32,42.7]).addTo(map);
-function drawRoute(){if(!map.isStyleLoaded())return void map.once('idle',drawRoute);
+function drawRoute(){return;if(!map.isStyleLoaded())return void map.once('idle',drawRoute);
  const data={type:'Feature',geometry:{type:'LineString',coordinates:S.route?S.route.line:[]}};
  if(map.getSource('route'))return map.getSource('route').setData(data);
  map.addSource('route',{type:'geojson',data});
@@ -86,7 +86,7 @@ function theme(){const d=S.day,c=d?{bg:'#e3ebf3',water:'#9dcdf5',green:'#d3e8da'
   else if(l.type==='symbol'){first=first||l.id;set(l.id,'text-color',c.text);set(l.id,'text-halo-color',c.halo);
    if(JSON.stringify((l.layout||{})['text-field']||'').includes('name'))try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:bg'],['get','name']])}catch(e){}}}
  if(src&&!map.getLayer('b3d'))try{map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:13.5,paint:{'fill-extrusion-color':c.b,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-opacity':.85}},first||undefined)}catch(e){}}
-map.on('style.load',()=>{theme();if(S.route)drawRoute()});
+map.on('style.load',()=>{if(S.route)drawRoute()});
 map.on('dragstart',()=>S.follow=false);
 /* надписът за източника на картата остава зад бутона „i“, сгънат по подразбиране */
 map.once('idle',()=>document.querySelectorAll('.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')}));
@@ -97,7 +97,7 @@ function update(p,head,speed){
  if((head==null||isNaN(head))&&S.pos&&dist(S.pos,p)>4)head=bearing(S.pos,p);
  S.pos=p;S.time=Date.now();S.speed=speed||0;if(head!=null&&!isNaN(head))S.head=head;
  const kmh=Math.round(S.speed*3.6);$('#spd').textContent=kmh;$('#arc').setAttribute('stroke-dasharray',Math.min(75,kmh/160*75)+' 100');me.setLngLat(p).setRotation(S.head);
- if(S.follow)map.easeTo({center:p,bearing:S.route?S.head:0,pitch:S.view3d?(S.route?62:45):0,zoom:S.route?17:15,offset:[0,S.route?130:0],duration:900});
+ map.jumpTo({center:p,zoom:15});
  if(S.route)guide()}
 if(navigator.geolocation)navigator.geolocation.watchPosition(g=>{if(S.sim)return;const c=g.coords;update([c.longitude,c.latitude],c.speed>1?c.heading:null,c.speed)},e=>msg(e.code===1?'Разрешете достъп до местоположението, за да работи навигацията.':'Няма GPS сигнал. Излезте на открито.',7000),{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 else msg('Този браузър не поддържа местоположение.',0);
@@ -123,13 +123,13 @@ function guide(){const r=S.route,n=nearest(S.pos,r.line);
  if(n.d>60&&!S.sim&&Date.now()-S.offAt>20000){S.offAt=Date.now();return void go(S.dest.p,S.dest.name,true)}
  const done=r.cum[n.i]+(r.cum[n.i+1]-r.cum[n.i]||0)*n.t,rem=Math.max(0,r.total-done);
  let k=r.man.findIndex(m=>r.cum[m.begin_shape_index]>done+8);if(k<0)k=r.man.length-1;const m=r.man[k],d=Math.max(0,r.cum[m.begin_shape_index]-done);
- $('#dist').textContent=fmt(d);const t=m.type,ic=[4,5,6].includes(t)?'straight':[26,27].includes(t)?'round':[20,18].includes(t)?'exitR':[21,19].includes(t)?'exitL':[9,10,11,23,37].includes(t)?'right':[14,15,16,24,38].includes(t)?'left':'straight';$('#micon').innerHTML=svg(ic);$('#instr').textContent=m.instruction;
+ S.done=done;$('#dist').textContent=fmt(d);$('#man').style.setProperty('--p',Math.max(0,100-Math.min(100,d/8))+'%');const t=m.type,ic=[4,5,6].includes(t)?'straight':[26,27].includes(t)?'round':[20,18].includes(t)?'exitR':[21,19].includes(t)?'exitL':[9,10,11,23,37].includes(t)?'right':[14,15,16,24,38].includes(t)?'left':'straight';$('#micon').innerHTML=svg(ic);S.next={s:r.cum[m.begin_shape_index]*(RL?RL.scale:1),i:ic};$('#instr').textContent=m.instruction;
  const sec=r.total?r.time*rem/r.total:0,eta=new Date(Date.now()+sec*1000),min=Math.round(sec/60);
  $('#eta').textContent=eta.toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'});
  $('#sub').textContent=`${fmt(rem)} · ${min>=60?Math.floor(min/60)+' ч ':''}${min%60} мин`;
  const stage=k*3+(d<60?2:d<400?1:0);if(d<400&&stage>S.said){S.said=stage;speak(d<60?m.instruction:`След ${fmt(d).replace(' м',' метра')}. ${m.instruction}`)}
  if(rem<30){speak('Пристигнахте.');msg('Пристигнахте.');stop()}}
-function stop(){S.route=null;S.dest=null;clearInterval(S.sim);S.sim=null;drawRoute();$('#search').hidden=false;$('#man').hidden=true;$('#acts').hidden=true;$('#eta').textContent='ПоПът';$('#sub').textContent='Изберете дестинация';$('#bSim').textContent='Демо'}
+function stop(){S.done=0;S.next=null;S.route=null;S.dest=null;clearInterval(S.sim);S.sim=null;drawRoute();$('#search').hidden=false;$('#man').hidden=true;$('#acts').hidden=true;$('#eta').textContent='ПоПът';$('#sub').textContent='Изберете дестинация';$('#bSim').textContent='Демо'}
 $('#bStop').onclick=stop;
 /* демо: движение по маршрута без шофиране */
 $('#bSim').onclick=()=>{if(S.sim){clearInterval(S.sim);S.sim=null;$('#bSim').textContent='Демо';return}let at=0;S.follow=true;$('#bSim').textContent='Спри';
@@ -142,8 +142,8 @@ const KIND={park:{n:'Паркинг',c:'park',q:a=>`nwr["amenity"="parking"]["hg
 async function poi(k){if(!S.pos)return msg('Още чакам GPS позиция.');const K=KIND[k],r=k==='food'?5000:20000;const filter=k==='park'&&!cfg.truck?a=>`nwr["amenity"="parking"]${a};`:K.q;msg('Търся наблизо…',0);
  try{const q=`[out:json][timeout:20];(${filter(`(around:${k==='park'&&!cfg.truck?2000:r},${S.pos[1]},${S.pos[0]})`)});out center 60;`;const d=await json(API.places+'?data='+encodeURIComponent(q));$('#msg').hidden=true;
   const items=d.elements.map(e=>{const p=[e.lon??e.center.lon,e.lat??e.center.lat],t=e.tags||{},m=dist(S.pos,p);return{p,m,name:t.name||t.brand||K.n,sub:`${fmt(m)} по права линия`}}).sort((a,b)=>a.m-b.m).slice(0,6);
-  S.pins.forEach(x=>x.remove());S.pins=items.map(it=>{const e=document.createElement('div');e.className='pin';e.innerHTML=svg(K.c);return new maplibregl.Marker({element:e}).setLngLat(it.p).addTo(map)});
-  if(!items.length)return msg('Няма намерени места наблизо.');list(items);$('#search').hidden=false}
+  S.pins=items;S.pinKind=K.c;
+  if(!items.length)return msg('Няма намерени места наблизо.');list(items)}
  catch(e){msg('Услугата за места е заета. Опитайте след малко.')}}
 document.querySelectorAll('[data-poi]').forEach(b=>b.onclick=()=>poi(b.dataset.poi));
 
@@ -165,17 +165,21 @@ $('#aiClose').onclick=closeAI;
 $('#ask').onsubmit=e=>{e.preventDefault();const v=$('#cmd').value.trim();if(v){$('#cmd').value='';$('#cmd').blur();command(v)}};
 $('#mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,no=()=>aiSay('Този браузър не ми дава гласов вход. Опитайте в Chrome или напишете командата.');if(!SR)return no();
  try{const r=new SR();r.lang='bg-BG';r.onstart=()=>{orbState='listen';$('#mic').classList.add('live');$('#aiText').textContent='Слушам…'};r.onend=()=>{orbState='idle';$('#mic').classList.remove('live')};r.onerror=no;r.onresult=e=>command(e.results[0][0].transcript);r.start()}catch(e){no()}};
-$('#bMe').onclick=()=>{S.follow=true;if(S.pos)update(S.pos,S.head,S.speed)};
-function setDay(d){if(d===S.day)return;S.day=d;document.body.classList.toggle('day',d);$('#bTheme').innerHTML=svg(d?'moon':'sun');map.setStyle(d?API.styleDay:API.styleNight,{diff:false})}
+$('#bMe').onclick=()=>{V3.yaw=0;V3.zoom=1;V3.over=false};
+function setDay(d){if(d===S.day)return;S.day=d;document.body.classList.toggle('day',d);$('#bTheme').innerHTML=svg(d?'moon':'sun');S.mixTarget=d?1:0}
 $('#bTheme').onclick=()=>setDay(!S.day);
 $('#bSound').onclick=()=>{S.sound=!S.sound;$('#bSound').innerHTML=svg(S.sound?'sound':'mute');if(!S.sound&&window.speechSynthesis)speechSynthesis.cancel()};
-$('#bView').onclick=()=>{S.view3d=!S.view3d;$('#bView').textContent=S.view3d?'2D':'3D';map.easeTo({pitch:S.view3d?62:0,duration:700})};
+$('#bView').onclick=()=>{S.view3d=!S.view3d;V3.over=false;$('#bView').textContent=S.view3d?'2D':'3D'};
+$('#bOver').onclick=()=>{if(!S.route)return msg('Първо изберете маршрут.');V3.over=!V3.over};
+document.querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{cfg.truck=b.dataset.veh==='truck';$('#truck').checked=cfg.truck;store.set(cfg);vehUI()});
+function vehUI(){document.querySelectorAll('[data-veh]').forEach(b=>b.classList.toggle('on',(b.dataset.veh==='truck')===cfg.truck))}
+vehUI();
 $('#start').onclick=()=>{$('#splash').classList.add('gone');speak('Приятен път!')};
 /* време в движение, докато приложението е отворено */
 setInterval(()=>{if(S.speed>1.5&&!S.sim)S.drive++;const d=$('#drive');d.hidden=!S.route||!cfg.truck;d.textContent=`В движение ${Math.floor(S.drive/3600)}:${String(Math.floor(S.drive/60)%60).padStart(2,'0')} ч`},1000);
-(function frame(t){orb(orbs[0],t||0);if($('#ai').classList.contains('open'))orb(orbs[1],t||0);requestAnimationFrame(frame)})();
+
 $('#bSet').onclick=()=>$('#set').showModal();
-$('#set').onclose=()=>{for(const k of['height','width','length','weight'])cfg[k]=+$('#'+k).value||cfg[k];cfg.truck=$('#truck').checked;store.set(cfg);if(S.dest)go(S.dest.p,S.dest.name,true)};
+$('#set').onclose=()=>{for(const k of['height','width','length','weight'])cfg[k]=+$('#'+k).value||cfg[k];cfg.truck=$('#truck').checked;store.set(cfg);vehUI();if(S.dest)go(S.dest.p,S.dest.name,true)};
 /* екранът да не изгасва по време на навигация */
 function wake(){navigator.wakeLock?.request('screen').catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.route)wake()});
