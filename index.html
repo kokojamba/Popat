@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>ПоПът</title>
+<meta name="theme-color" content="#050a14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--ink:#eaf3ff;--mut:#8da3c4;--glass:rgba(10,19,36,.86);--soft:rgba(40,62,104,.55);--line:rgba(140,190,255,.18);--acc:#55dcff;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body.day{--ink:#0c1a33;--mut:#566b8c;--glass:rgba(255,255,255,.92);--soft:rgba(220,232,250,.85);--line:rgba(30,70,140,.14);--acc:#0a6cff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#050a14}
+body{font-family:'Sofia Sans',system-ui,sans-serif;color:var(--ink)}
+button,input{font:inherit;color:inherit}button{border:0;background:var(--soft);border-radius:16px;min-height:46px;padding:0 14px;font-weight:700}
+#map{position:fixed;inset:0}
+.card{position:fixed;left:10px;right:10px;max-width:460px;background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.4);z-index:5}
+[hidden]{display:none!important}
+#top{top:calc(var(--sat) + 10px)}
+#search{display:flex;gap:8px}#search input{flex:1;min-width:0;background:var(--soft);border:0;border-radius:16px;padding:0 14px;font-size:16px}
+.pri{background:linear-gradient(135deg,#3d74ff,#2fbfee);color:#fff}
+#results{max-height:40vh;overflow:auto}
+.it{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.it small{display:block;color:var(--mut);font-weight:500}
+#dist{font-size:40px;font-weight:800;line-height:1}#instr{font-size:18px;font-weight:600;margin-top:4px}
+#side{position:fixed;right:10px;bottom:calc(var(--sab) + 190px);display:flex;flex-direction:column;gap:8px;z-index:4}
+#side button{width:52px;height:52px;padding:0;background:var(--glass);border:1px solid var(--line);font-size:20px}
+#side button.live{background:#ff5470}
+#speed{position:fixed;left:12px;bottom:calc(var(--sab) + 190px);width:96px;height:96px;border-radius:50%;background:var(--glass);border:4px solid var(--acc);display:grid;place-content:center;text-align:center;z-index:4}
+#speed b{font-size:36px;line-height:1}#speed small{color:var(--mut);font-size:12px}
+#bottom{bottom:calc(var(--sab) + 10px)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#trip{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+#eta{font-size:30px;font-weight:800;line-height:1}#sub{color:var(--mut);font-weight:600;font-size:14px}
+#msg{top:42%;text-align:center;font-weight:700}
+dialog{margin:auto;width:min(92vw,400px);border-radius:24px;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0;font-weight:600}
+dialog input{width:110px;background:var(--soft);border:0;border-radius:12px;padding:10px;font-size:16px}
+.me{width:34px;height:34px;filter:drop-shadow(0 0 10px #55dcff)}
+.pin{width:30px;height:30px;border-radius:10px;background:#3d74ff;color:#fff;display:grid;place-items:center;font-weight:800;border:2px solid #fff}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:auto;top:calc(var(--sat) + 190px)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top" class="card">
+ <form id="search"><input id="q" placeholder="Къде отиваме?" autocomplete="off" enterkeyhint="search"><button class="pri">Търси</button></form>
+ <div id="man" hidden><div id="dist"></div><div id="instr"></div></div>
+ <div id="results"></div>
+</div>
+<div id="msg" class="card" role="status" hidden></div>
+<div id="speed"><b id="spd">0</b><small>км/ч</small></div>
+<div id="side">
+ <button id="bMic" aria-label="Гласова команда">🎙</button>
+ <button id="bMe" aria-label="Към моята позиция">◎</button>
+ <button id="bTheme" aria-label="Ден или нощ">◐</button>
+ <button id="bSet" aria-label="Настройки">⚙</button>
+</div>
+<div id="bottom" class="card">
+ <div id="trip" hidden><div><div id="eta"></div><div id="sub"></div></div><div style="display:flex;gap:8px"><button id="bSim">Демо</button><button id="bStop">Край</button></div></div>
+ <div class="grid"><button data-poi="park">🅿 Паркинги</button><button data-poi="fuel">⛽ Горива</button><button data-poi="food">🍴 Храна</button></div>
+</div>
+<dialog id="set"><form method="dialog">
+ <label>Камион<input type="checkbox" id="truck" style="width:24px;height:24px"></label>
+ <label>Височина (м)<input id="height" type="number" step="0.05" value="4"></label>
+ <label>Ширина (м)<input id="width" type="number" step="0.05" value="2.55"></label>
+ <label>Дължина (м)<input id="length" type="number" step="0.1" value="16.5"></label>
+ <label>Тегло (т)<input id="weight" type="number" step="0.5" value="40"></label>
+ <p style="color:var(--mut);font-size:13px;margin-bottom:10px">Данните за ограничения идват от OpenStreetMap и може да са непълни. Винаги следвайте пътните знаци.</p>
+ <button class="pri" style="width:100%">Запази</button>
+</form></dialog>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
