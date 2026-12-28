@@ -7,61 +7,108 @@
 <meta name="theme-color" content="#050a14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@500;600;700;800&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
-:root{--ink:#eaf3ff;--mut:#8da3c4;--glass:rgba(10,19,36,.86);--soft:rgba(40,62,104,.55);--line:rgba(140,190,255,.18);--acc:#55dcff;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
-body.day{--ink:#0c1a33;--mut:#566b8c;--glass:rgba(255,255,255,.92);--soft:rgba(220,232,250,.85);--line:rgba(30,70,140,.14);--acc:#0a6cff}
+:root{--ink:#eaf3ff;--mut:#8da3c4;--glass:rgba(10,19,36,.74);--soft:rgba(30,50,86,.6);--line:rgba(140,190,255,.18);--acc:#55dcff;--acc2:#3d74ff;--bad:#ff5470;--shadow:0 14px 40px rgba(0,0,0,.45);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body.day{--ink:#0c1a33;--mut:#566b8c;--glass:rgba(255,255,255,.85);--soft:rgba(222,233,250,.8);--line:rgba(30,70,140,.14);--acc:#0a6cff;--acc2:#4a4dff;--shadow:0 12px 30px rgba(40,70,120,.22)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#050a14}
 body{font-family:'Sofia Sans',system-ui,sans-serif;color:var(--ink)}
-button,input{font:inherit;color:inherit}button{border:0;background:var(--soft);border-radius:16px;min-height:46px;padding:0 14px;font-weight:700}
-#map{position:fixed;inset:0}
-.card{position:fixed;left:10px;right:10px;max-width:460px;background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.4);z-index:5}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
-#top{top:calc(var(--sat) + 10px)}
-#search{display:flex;gap:8px}#search input{flex:1;min-width:0;background:var(--soft);border:0;border-radius:16px;padding:0 14px;font-size:16px}
-.pri{background:linear-gradient(135deg,#3d74ff,#2fbfee);color:#fff}
-#results{max-height:40vh;overflow:auto}
-.it{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.it small{display:block;color:var(--mut);font-weight:500}
-#dist{font-size:40px;font-weight:800;line-height:1}#instr{font-size:18px;font-weight:600;margin-top:4px}
-#side{position:fixed;right:10px;bottom:calc(var(--sab) + 190px);display:flex;flex-direction:column;gap:8px;z-index:4}
-#side button{width:52px;height:52px;padding:0;background:var(--glass);border:1px solid var(--line);font-size:20px}
-#side button.live{background:#ff5470}
-#speed{position:fixed;left:12px;bottom:calc(var(--sab) + 190px);width:96px;height:96px;border-radius:50%;background:var(--glass);border:4px solid var(--acc);display:grid;place-content:center;text-align:center;z-index:4}
-#speed b{font-size:36px;line-height:1}#speed small{color:var(--mut);font-size:12px}
-#bottom{bottom:calc(var(--sab) + 10px)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#trip{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
-#eta{font-size:30px;font-weight:800;line-height:1}#sub{color:var(--mut);font-weight:600;font-size:14px}
-#msg{top:42%;text-align:center;font-weight:700}
-dialog{margin:auto;width:min(92vw,400px);border-radius:24px;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:18px}
+#map{position:fixed;inset:0;background:#08101d}
+.g{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--shadow)}
+.num{font-family:'Sofia Sans Condensed','Sofia Sans',sans-serif;font-variant-numeric:tabular-nums}
+.pri{background:linear-gradient(135deg,var(--acc2),#2fbfee);color:#fff}
+#top{position:fixed;left:10px;right:10px;max-width:440px;top:calc(var(--sat) + 10px);z-index:5}
+#search{display:flex;gap:8px;border-radius:24px;padding:8px}
+#search input{flex:1;min-width:0;background:transparent;border:0;outline:0;padding:0 12px;font-size:17px;font-weight:600}
+#search button{width:48px;height:48px;border-radius:17px;display:grid;place-items:center}#search svg{width:22px;height:22px}
+#man{border-radius:26px;padding:12px 14px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}
+#micon{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,var(--acc2),var(--acc));display:grid;place-items:center;color:#fff;box-shadow:0 8px 24px rgba(61,116,255,.45)}
+#micon svg{width:44px;height:44px;stroke-width:2.6}
+#dist{font-size:42px;line-height:.95;font-weight:800}#instr{font-size:16px;font-weight:600;line-height:1.2;margin-top:4px}
+#drive{display:inline-block;margin-top:8px;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700}
+#results{max-height:44vh;overflow:auto;border-radius:24px;margin-top:8px;padding:0 8px 8px}
+#results:empty{display:none}
+.it{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 13px;border-radius:17px;background:var(--soft);font-weight:700}.it small{display:block;color:var(--mut);font-weight:600;font-size:12.5px}
+#rail{position:fixed;right:10px;top:calc(var(--sat) + 160px);display:flex;flex-direction:column;gap:8px;z-index:4}
+#rail button{width:48px;height:48px;border-radius:16px;display:grid;place-items:center}#rail svg{width:23px;height:23px}
+#bottom{position:fixed;left:10px;right:10px;max-width:440px;bottom:calc(var(--sab) + 10px);z-index:5;display:flex;flex-direction:column;gap:9px}
+#cluster{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}#cluster>*{pointer-events:auto}
+#speedo{width:108px;height:108px;border-radius:50%;position:relative;flex:none}
+#speedo svg{position:absolute;inset:4px;width:98px;height:98px;transform:rotate(135deg);stroke-width:7}
+#speedo b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:44px;font-weight:800;line-height:.9}
+#speedo small{font-size:12px;font-weight:600;color:var(--mut)}
+#poi{display:flex;gap:7px}
+#poi button{width:66px;height:62px;border-radius:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700}
+#poi svg{width:24px;height:24px}
+#bar{border-radius:28px;display:grid;grid-template-columns:48px 1fr 70px;align-items:center;padding:8px}
+#bSet{width:48px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--soft)}#bSet svg{width:24px;height:24px}
+#trip{text-align:center;min-width:0}#eta{font-size:32px;font-weight:800;line-height:1.05}#sub{font-size:13px;color:var(--mut);font-weight:600}
+#acts{display:flex;gap:6px;justify-content:center;margin-top:5px}#acts button{padding:5px 16px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:700}
+#orbBtn{width:70px;height:56px;position:relative}#orbBtn canvas{position:absolute;width:72px;height:72px;left:-1px;top:-8px}
+#ai{position:fixed;left:10px;right:10px;max-width:440px;bottom:calc(var(--sab) + 10px);z-index:8;border-radius:30px;padding:14px;transform:translateY(130%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.9,.25,1),visibility .45s}
+#ai.open{transform:none;visibility:visible}
+#ai .head{display:flex;gap:10px;align-items:center}#aiOrb{width:54px;height:54px;flex:none}
+#aiClose{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center}#aiClose svg{width:18px;height:18px}
+#aiText{font-size:16px;font-weight:600;margin-top:10px;line-height:1.3}
+#chips{display:flex;gap:7px;overflow-x:auto;margin-top:10px;scrollbar-width:none}#chips button{white-space:nowrap;border-radius:99px;padding:8px 13px;background:var(--soft);font-size:13.5px;font-weight:700}
+#ask{display:flex;gap:7px;margin-top:10px}#ask input{flex:1;min-width:0;border-radius:16px;border:1px solid var(--line);background:var(--soft);padding:11px 14px;font-size:16px}
+#ask button{width:46px;border-radius:16px;display:grid;place-items:center}#ask svg{width:22px;height:22px}
+#mic.live{background:var(--bad)}
+#msg{position:fixed;left:16px;right:16px;max-width:420px;top:40%;z-index:9;border-radius:22px;padding:14px;text-align:center;font-weight:700}
+#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px calc(var(--sab) + 26px);background:linear-gradient(180deg,rgba(5,10,20,.1),rgba(5,10,20,.6) 40%,#050a14 82%);color:#eaf3ff;transition:opacity .7s,visibility .7s,transform .7s}
+#splash.gone{opacity:0;visibility:hidden;transform:scale(1.06)}
+#logo{width:74px;height:74px;margin-bottom:14px}#logo .r{stroke-dasharray:140;animation:draw 1.6s .2s both}@keyframes draw{from{stroke-dashoffset:140}}
+#splash h1{font-size:clamp(48px,17vw,76px);line-height:.9;font-weight:800}#splash h1 span{color:#55dcff}
+#splash p{color:#9fb6da;font-size:17px;margin:10px 0 18px}
+#start{border-radius:20px;padding:17px;font-size:18px;font-weight:800}
+dialog{margin:auto;width:min(92vw,400px);border-radius:24px;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:18px;backdrop-filter:blur(20px)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0;font-weight:600}
 dialog input{width:110px;background:var(--soft);border:0;border-radius:12px;padding:10px;font-size:16px}
-.me{width:34px;height:34px;filter:drop-shadow(0 0 10px #55dcff)}
-.pin{width:30px;height:30px;border-radius:10px;background:#3d74ff;color:#fff;display:grid;place-items:center;font-weight:800;border:2px solid #fff}
-.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:auto;top:calc(var(--sat) + 190px)}
+dialog button{padding:13px;border-radius:16px;font-weight:800}
+.me{width:58px;height:74px}.me svg{width:100%;height:100%;stroke-width:1;filter:drop-shadow(0 0 12px #55dcff)}
+.pin{width:32px;height:32px;border-radius:11px;background:#3d74ff;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.5)}.pin svg{width:19px;height:19px}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:auto;right:auto;left:8px;top:calc(var(--sat) + 150px)}
+@media (max-height:560px){#top,#bottom,#ai{max-width:360px}#rail{top:10px}#speedo{width:80px;height:80px}#speedo svg{width:70px;height:70px}#speedo b{font-size:30px}#poi button{height:50px}}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="top" class="card">
- <form id="search"><input id="q" placeholder="Къде отиваме?" autocomplete="off" enterkeyhint="search"><button class="pri">Търси</button></form>
- <div id="man" hidden><div id="dist"></div><div id="instr"></div></div>
- <div id="results"></div>
+<div id="top">
+ <form id="search" class="g"><input id="q" placeholder="Къде отиваме?" autocomplete="off" enterkeyhint="search"><button class="pri" aria-label="Търси" data-i="search"></button></form>
+ <div id="man" class="g" hidden><div id="micon"></div><div><div id="dist" class="num"></div><div id="instr"></div></div></div>
+ <span id="drive" class="g" hidden></span>
+ <div id="results" class="g"></div>
 </div>
-<div id="msg" class="card" role="status" hidden></div>
-<div id="speed"><b id="spd">0</b><small>км/ч</small></div>
-<div id="side">
- <button id="bMic" aria-label="Гласова команда">🎙</button>
- <button id="bMe" aria-label="Към моята позиция">◎</button>
- <button id="bTheme" aria-label="Ден или нощ">◐</button>
- <button id="bSet" aria-label="Настройки">⚙</button>
+<div id="rail">
+ <button class="g" id="bView" aria-label="2D или 3D">2D</button>
+ <button class="g" id="bTheme" aria-label="Ден или нощ" data-i="sun"></button>
+ <button class="g" id="bSound" aria-label="Звук" data-i="sound"></button>
+ <button class="g" id="bMe" aria-label="Към моята позиция" data-i="center"></button>
 </div>
-<div id="bottom" class="card">
- <div id="trip" hidden><div><div id="eta"></div><div id="sub"></div></div><div style="display:flex;gap:8px"><button id="bSim">Демо</button><button id="bStop">Край</button></div></div>
- <div class="grid"><button data-poi="park">🅿 Паркинги</button><button data-poi="fuel">⛽ Горива</button><button data-poi="food">🍴 Храна</button></div>
+<div id="bottom">
+ <div id="cluster">
+  <div id="speedo" class="g"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="var(--line)" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="50" cy="50" r="45" stroke="var(--acc)" pathLength="100" stroke-dasharray="0 100"/></svg><b class="num"><span id="spd">0</span><small>км/ч</small></b></div>
+  <div id="poi"><button class="g" data-poi="park"><span data-i="park"></span>Паркинги</button><button class="g" data-poi="fuel"><span data-i="fuel"></span>Горива</button><button class="g" data-poi="food"><span data-i="food"></span>Храна</button></div>
+ </div>
+ <div id="bar" class="g">
+  <button id="bSet" aria-label="Настройки" data-i="menu"></button>
+  <div id="trip"><div id="eta" class="num">ПоПът</div><div id="sub">Изберете дестинация</div><div id="acts" hidden><button id="bSim">Демо</button><button id="bStop">Край</button></div></div>
+  <button id="orbBtn" aria-label="TruckBrain асистент"><canvas id="orb" width="144" height="144"></canvas></button>
+ </div>
 </div>
+<section id="ai" class="g">
+ <div class="head"><canvas id="aiOrb" width="108" height="108"></canvas><div style="flex:1"><h2>TruckBrain</h2><small style="color:var(--mut)">Гласови и текстови команди</small></div><button id="aiClose" aria-label="Затвори" data-i="close"></button></div>
+ <div id="aiText" aria-live="polite">Кажете „навигирай до Пловдив“ или изберете бутон.</div>
+ <div id="chips"></div>
+ <form id="ask"><button type="button" id="mic" class="pri" aria-label="Говорете" data-i="mic"></button><input id="cmd" placeholder="Напишете команда…" autocomplete="off"><button class="pri" aria-label="Изпрати" data-i="send"></button></form>
+</section>
+<div id="msg" class="g" role="status" hidden></div>
 <dialog id="set"><form method="dialog">
  <label>Камион<input type="checkbox" id="truck" style="width:24px;height:24px"></label>
  <label>Височина (м)<input id="height" type="number" step="0.05" value="4"></label>
@@ -71,6 +118,7 @@ dialog input{width:110px;background:var(--soft);border:0;border-radius:12px;padd
  <p style="color:var(--mut);font-size:13px;margin-bottom:10px">Данните за ограничения идват от OpenStreetMap и може да са непълни. Винаги следвайте пътните знаци.</p>
  <button class="pri" style="width:100%">Запази</button>
 </form></dialog>
+<div id="splash"><svg id="logo" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="20" fill="#0c1a33" stroke="#24406e"/><path class="r" d="M18 52C18 36 46 40 44 26C43 20 38 17 32 17" stroke="#55dcff" stroke-width="6"/><path d="M38 9 28 17l10 8" stroke="#fff" stroke-width="5"/><circle cx="18" cy="52" r="3" fill="#fff" stroke="none"/></svg><h1>По<span>Път</span></h1><p>Навигация за дълги пътища, с втори пилот TruckBrain.</p><button id="start" class="pri">Започни пътуването</button></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="app.js"></script>
 </body>
