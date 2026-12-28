@@ -58,6 +58,9 @@ function dist(a,b){const x=(b[0]-a[0])*rad*Math.cos((a[1]+b[1])/2*rad),y=(b[1]-a
 const bearing=(a,b)=>(Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad+360)%360;
 function decode(s){let i=0,lat=0,lon=0;const out=[];const next=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){lat+=next();lon+=next();out.push([lon/1e6,lat/1e6])}return out}
 function nearest(p,line){let best={d:1e12,i:0,t:0};const k=Math.cos(p[1]*rad);for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1],ax=(a[0]-p[0])*k,ay=a[1]-p[1],dx=(b[0]-a[0])*k,dy=b[1]-a[1];const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1e-18)));const d=Math.hypot(ax+dx*t,ay+dy*t)*rad*R;if(d<best.d)best={d,i,t}}return best}
+/* „изход 1-вия“ от сървъра става „1-ви изход“ */
+const ord=n=>n+(n%100>10&&n%100<20?'-ти':n%10===1?'-ви':n%10===2?'-ри':n%10===7||n%10===8?'-ми':'-ти');
+const tidy=t=>t.replace(/изход(?:а)? (\d+)-[а-я]+/g,(m,n)=>ord(+n)+' изход');
 const fmt=m=>m>=1000?(m/1000).toFixed(m<10000?1:0).replace('.',',')+' км':Math.round(m/10)*10+' м';
 
 /* карта */
@@ -85,6 +88,8 @@ function theme(){const d=S.day,c=d?{bg:'#e3ebf3',water:'#9dcdf5',green:'#d3e8da'
  if(src&&!map.getLayer('b3d'))try{map.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:13.5,paint:{'fill-extrusion-color':c.b,'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-opacity':.85}},first||undefined)}catch(e){}}
 map.on('style.load',()=>{theme();if(S.route)drawRoute()});
 map.on('dragstart',()=>S.follow=false);
+/* надписът за източника на картата остава зад бутона „i“, сгънат по подразбиране */
+map.once('idle',()=>document.querySelectorAll('.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')}));
 
 /* GPS */
 function update(p,head,speed){
@@ -108,7 +113,7 @@ async function go(dest,name,again){
  if(!S.pos)return msg('Още чакам GPS позиция.');if(S.busy)return;S.busy=true;msg(again?'Преизчислявам…':'Изчислявам маршрут…',0);
  const req={locations:[{lat:S.pos[1],lon:S.pos[0]},{lat:dest[1],lon:dest[0]}],costing:cfg.truck?'truck':'auto',directions_options:{language:'bg-BG',units:'kilometers'}};
  if(cfg.truck)req.costing_options={truck:{height:+cfg.height,width:+cfg.width,length:+cfg.length,weight:+cfg.weight}};
- try{const d=await json(API.route+'?json='+encodeURIComponent(JSON.stringify(req)));const leg=d.trip.legs[0],line=decode(leg.shape);
+ try{const d=await json(API.route+'?json='+encodeURIComponent(JSON.stringify(req)));const leg=d.trip.legs[0],line=decode(leg.shape);leg.maneuvers.forEach(m=>m.instruction=tidy(m.instruction));
   const cum=[0];for(let i=1;i<line.length;i++)cum.push(cum[i-1]+dist(line[i-1],line[i]));
   S.route={line,cum,man:leg.maneuvers,time:d.trip.summary.time,total:cum[cum.length-1]};S.dest={p:dest,name};S.said=-1;S.follow=true;
   drawRoute();$('#results').textContent='';$('#search').hidden=true;$('#man').hidden=false;$('#acts').hidden=false;$('#msg').hidden=true;guide();if(!again)speak('Маршрутът е готов.');wake()}

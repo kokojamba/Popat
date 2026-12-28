@@ -73,7 +73,9 @@ dialog input{width:110px;background:var(--soft);border:0;border-radius:12px;padd
 dialog button{padding:13px;border-radius:16px;font-weight:800}
 .me{width:58px;height:74px}.me svg{width:100%;height:100%;stroke-width:1;filter:drop-shadow(0 0 12px #55dcff)}
 .pin{width:32px;height:32px;border-radius:11px;background:#3d74ff;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.5)}.pin svg{width:19px;height:19px}
-.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:auto;right:auto;left:8px;top:calc(var(--sat) + 150px)}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:auto;right:auto;left:4px;top:calc(var(--sat) + 190px);z-index:3}
+.maplibregl-ctrl-attrib.maplibregl-compact{background:var(--glass);color:var(--ink);font-size:11px;max-width:calc(100vw - 80px)}
+.maplibregl-ctrl-attrib a{color:var(--ink)}.maplibregl-ctrl-attrib-button{opacity:.6}
 @media (max-height:560px){#top,#bottom,#ai{max-width:360px}#rail{top:10px}#speedo{width:80px;height:80px}#speedo svg{width:70px;height:70px}#speedo b{font-size:30px}#poi button{height:50px}}
 </style>
 </head>
